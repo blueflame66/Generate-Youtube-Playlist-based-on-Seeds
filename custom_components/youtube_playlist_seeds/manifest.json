@@ -1,0 +1,13 @@
+{
+  "domain": "youtube_playlist_seeds",
+  "name": "Generate YouTube Playlist Based on Seeds",
+  "codeowners": ["@blueflame66"],
+  "config_flow": true,
+  "dependencies": ["application_credentials"],
+  "documentation": "https://github.com/blueflame66/Generate-Youtube-Playlist-based-on-Seeds",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/blueflame66/Generate-Youtube-Playlist-based-on-Seeds/issues",
+  "requirements": ["ytmusicapi==1.12.4"],
+  "version": "0.1.0"
+}
