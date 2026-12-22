@@ -16,16 +16,6 @@ sys.modules["youtube_playlist_seeds"] = pkg
 sys.modules["youtube_playlist_seeds.const"] = const
 api = importlib.util.module_from_spec(spec); sys.modules[spec.name] = api; spec.loader.exec_module(api)
 
-def test_pick_seeds():
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-        json.dump([{"mood": "Dinner Time", "tracks": [
-            {"title": f"T{i}", "artist": "A"} for i in range(10)]}], f); p = f.name
-    seeds = api.pick_seeds(p, "Dinner Time")
-    assert len(seeds) == 3 and len({s["title"] for s in seeds}) == 3
-    try:
-        api.pick_seeds(p, "Nope"); assert False
-    except ValueError: pass
-
 class FakeResp:
     def __init__(self, status, payload): self.status, self._p = status, payload
     async def json(self): return self._p

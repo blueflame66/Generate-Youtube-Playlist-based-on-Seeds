@@ -1,49 +1,37 @@
 create_playlist:
   name: Create playlist from seeds
   description: >-
-    Create or replace a named YouTube Music playlist from three seed songs
-    plus similar tracks. Provide seeds, or seeds_file and mood.
+    Create or replace a named YouTube Music playlist from seed songs picked
+    at random from a mood in the internal seeds database, plus similar tracks.
   fields:
-    seeds:
-      name: Seeds
-      description: Exactly three tracks, each with title and artist.
-      selector:
-        object:
-    seeds_file:
-      name: Seeds file
-      description: Path to a Seeds.json file with mood/track entries.
-      example: /config/www/Music_Seeds/Seeds.json
-      selector:
-        text:
     mood:
       name: Mood
-      description: Mood entry to pick three random seeds from.
-      selector:
-        text:
+      required: true
+      description: Mood in the seeds database to pick seeds from.
+      selector: {text:}
     playlist_name:
       name: Playlist name
-      default: Laughing Goat
+      required: true
+      selector: {text:}
+    number_of_seeds:
+      name: Number of seeds
+      required: true
       selector:
-        text:
+        number: {min: 1, max: 20, mode: box}
     songs_after_seeds:
       name: Songs after seeds
-      default: 25
+      required: true
       selector:
-        number:
-          min: 0
-          max: 100
-          mode: box
+        number: {min: 0, max: 100, mode: box}
+    privacy:
+      name: Privacy
+      required: true
+      selector:
+        select: {options: [private, unlisted, public]}
     dry_run:
       name: Dry run
       default: false
-      selector:
-        boolean:
-    privacy:
-      name: Privacy
-      default: private
-      selector:
-        select:
-          options: [private, unlisted, public]
+      selector: {boolean:}
 get_seeds:
   name: Get seeds
   description: Return all moods and songs in the internal seeds database.

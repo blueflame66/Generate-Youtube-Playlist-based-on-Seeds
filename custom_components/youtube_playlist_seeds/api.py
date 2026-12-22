@@ -94,16 +94,6 @@ def similar_tracks(yt, seed_tracks, wanted=25):
 
 
 
-def pick_seeds(seeds_file: str, mood: str) -> list[dict]:
-    data = json.loads(Path(seeds_file).read_text(encoding="utf-8"))
-    for entry in data:
-        if entry.get("mood") == mood:
-            tracks = entry.get("tracks") or []
-            if len(tracks) < 3:
-                raise ValueError(f"Mood {mood!r} has fewer than 3 tracks")
-            return random.sample(tracks, 3)
-    raise ValueError(f"Mood {mood!r} not found in {seeds_file}")
-
 def generate_tracks(seeds: list[dict], similar_count: int) -> tuple[list[dict], list[dict]]:
     """Blocking; run in executor."""
     from ytmusicapi import YTMusic

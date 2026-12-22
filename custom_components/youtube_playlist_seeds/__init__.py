@@ -1,8 +1,8 @@
 """Generate YouTube Playlist Based on Seeds.
 
 Service: youtube_playlist_seeds.create_playlist
-Provide either `seeds` (exactly 3 {title, artist}) or `seeds_file` + `mood`
-(3 tracks are picked at random from that mood in the JSON file).
+Seeds are picked at random from the internal seeds database for the
+given mood.
 Creates or replaces the named playlist in YouTube Music (YouTube playlists
 are the same thing) via the official YouTube Data API v3, and returns the
 result as service response data. It does not play anything; send the
@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_entry_oauth2_flow
 import homeassistant.helpers.config_validation as cv
-from .api import YouTubeAPI, generate_tracks, pick_seeds
+from .api import YouTubeAPI, generate_tracks
 from .const import DOMAIN
 from .seeds import SeedsStore
 import json as _json
@@ -26,15 +26,13 @@ from pathlib import Path as _Path
 
 _LOGGER = logging.getLogger(__name__)
 SERVICE_CREATE = "create_playlist"
-SEED_SCHEMA = vol.Schema({vol.Required("title"): cv.string, vol.Required("artist"): cv.string})
 SERVICE_SCHEMA = vol.Schema({
-    vol.Optional("seeds"): vol.All(cv.ensure_list, [SEED_SCHEMA]),
-    vol.Optional("seeds_file"): cv.string,
-    vol.Optional("mood"): cv.string,
-    vol.Optional("playlist_name", default="Laughing Goat"): cv.string,
-    vol.Optional("songs_after_seeds", default=25): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+    vol.Required("mood"): cv.string,
+    vol.Required("playlist_name"): cv.string,
+    vol.Required("number_of_seeds"): vol.All(vol.Coerce(int), vol.Range(min=1, max=20)),
+    vol.Required("songs_after_seeds"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+    vol.Required("privacy"): vol.In(["private", "unlisted", "public"]),
     vol.Optional("dry_run", default=False): cv.boolean,
-    vol.Optional("privacy", default="private"): vol.In(["private", "unlisted", "public"]),
 })
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -43,27 +41,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = session
 
     async def handle_create(call: ServiceCall) -> ServiceResponse:
-        seeds = call.data.get("seeds")
-        mood = call.data.get("mood", "")
-        if not seeds:
-            seeds_file = call.data.get("seeds_file")
-            if not seeds_file and mood:
-                store = hass.data[DOMAIN].get("store")
-                songs = store.songs(mood) if store else []
-                if len(songs) < 3:
-                    raise HomeAssistantError(
-                        f"Mood {mood!r} has fewer than 3 songs in the seeds database")
-                import random as _random
-                seeds = _random.sample(songs, 3)
-            elif not seeds_file or not mood:
-                raise HomeAssistantError("Provide seeds, seeds_file and mood, or mood (database)")
-            if seeds_file:
-                try:
-                    seeds = await hass.async_add_executor_job(pick_seeds, seeds_file, mood)
-                except (OSError, ValueError) as err:
-                    raise HomeAssistantError(str(err)) from err
-        if len(seeds) != 3:
-            raise HomeAssistantError("Exactly 3 seed tracks are required")
+        mood = call.data["mood"]
+        store = hass.data[DOMAIN].get("store")
+        if store is None or mood not in store.moods():
+            available = ", ".join(store.moods()) if store and store.moods() else "none yet"
+            raise HomeAssistantError(
+                f"Mood {mood!r} is not in the seeds database. Available moods: {available}")
+        songs = store.songs(mood)
+        wanted = call.data["number_of_seeds"]
+        if len(songs) < wanted:
+            raise HomeAssistantError(
+                f"Mood {mood!r} has {len(songs)} songs, fewer than the "
+                f"{wanted} seeds requested. Add more songs or lower number_of_seeds.")
+        import random as _random
+        seeds = _random.sample(songs, wanted)
         similar_count = call.data["songs_after_seeds"]
         try:
             seed_tracks, similar = await hass.async_add_executor_job(
@@ -104,7 +95,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         store = await SeedsStore(hass).async_load()
         hass.data[DOMAIN]["store"] = store
         _register_seed_services(hass, store)
+    if entry.options.get("show_sidebar", True):
         await _register_panel(hass)
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
     return True
 
 def _register_seed_services(hass, store):
@@ -176,7 +169,13 @@ async def _register_panel(hass):
         embed_iframe=False, require_admin=True)
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    from homeassistant.components import frontend
+    frontend.async_remove_panel(hass, "youtube-playlist-seeds")
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     if not hass.data.get(DOMAIN):
         hass.services.async_remove(DOMAIN, SERVICE_CREATE)
     return True
+
+
+async def _options_updated(hass, entry):
+    await hass.config_entries.async_reload(entry.entry_id)

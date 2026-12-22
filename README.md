@@ -42,35 +42,23 @@ appears in YouTube Music. No browser cookie, no daily re-auth.
 ## Usage
 
 Service `youtube_playlist_seeds.create_playlist`, with response data.
-Either pass three seeds directly:
+Seeds are picked at random from a mood in the internal seeds database:
 
 ```yaml
 action: youtube_playlist_seeds.create_playlist
 data:
+  mood: "{{ states('input_select.music_mood') }}"
   playlist_name: Laughing Goat
+  number_of_seeds: 3
   songs_after_seeds: 20
-  seeds:
-    - {title: Blue in Green, artist: Miles Davis}
-    - {title: Misty, artist: Erroll Garner}
-    - {title: Body and Soul, artist: Coleman Hawkins}
+  privacy: private
 response_variable: result
 ```
 
-Or pick three random seeds from a mood in the internal seeds database
-(just pass `mood`), or from a Seeds.json file with `seeds_file` + `mood`.
-
-## Seeds database
-
-Moods and seed songs live in Home Assistant storage. Maintain them in the
-**Playlist Seeds** sidebar panel (admin only): create/delete moods, add or
-remove songs, and upload a Seeds.json file to import — new moods are
-created, songs are added, duplicates are skipped and reported on screen
-and in a persistent notification. The same UI is available as a Lovelace
-card (`type: custom:youtube-playlist-seeds-card`) after adding
-`/youtube_playlist_seeds/seeds-panel.js` as a dashboard resource.
-
-Services: `get_seeds`, `create_mood`, `delete_mood`, `add_song`,
-`remove_song`, `import_seeds` (accepts `data` or a `file` path).
+`mood`, `playlist_name`, `number_of_seeds`, `songs_after_seeds` and
+`privacy` are mandatory; `dry_run` is optional (default false). An unknown
+mood, or a mood with fewer songs than `number_of_seeds`, returns a clear
+error and creates nothing.
 
 Then play it, e.g. through a Sonos Favorite:
 
@@ -80,9 +68,7 @@ Then play it, e.g. through a Sonos Favorite:
   data: {source: Laughing Goat}
 ```
 
-Fields: `playlist_name` (default Laughing Goat), `songs_after_seeds`
-(default 25, 0–100), `dry_run` (default false), `privacy`
-(private/unlisted/public, default private).
+
 
 ## Quota
 

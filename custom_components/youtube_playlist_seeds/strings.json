@@ -7,5 +7,15 @@
       "already_configured": "Already configured.",
       "missing_credentials": "No application credentials found. Add them under Settings > Devices & services > Application credentials first."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Playlist Seeds options",
+        "data": {
+          "show_sidebar": "Show Playlist Seeds in the sidebar"
+        }
+      }
+    }
   }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+
+- `create_playlist` now takes seeds only from the internal database:
+  `seeds` and `seeds_file` options removed. `mood`, `playlist_name`,
+  `number_of_seeds`, `songs_after_seeds` and `privacy` are mandatory;
+  `dry_run` optional. Unknown mood or too few songs for the requested
+  seeds returns a clear error.
+- Integration option to show/hide Playlist Seeds in the sidebar
+  (Settings → Devices & services → integration → Configure).
+
 ## 0.2.0 — 2026-12-21
 
 - Internal seeds database in HA storage with Playlist Seeds sidebar panel
