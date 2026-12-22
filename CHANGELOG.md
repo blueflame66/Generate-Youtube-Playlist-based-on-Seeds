@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-12-21
+
+- Fix setup failure on reload/restart: register the panel static path
+  only once (aiohttp rejects duplicate GET routes).
+
 ## 0.3.0 — 2026-12-21
 
 - `create_playlist` now takes seeds only from the internal database:

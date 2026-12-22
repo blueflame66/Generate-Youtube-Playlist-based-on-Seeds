@@ -158,9 +158,11 @@ async def _register_panel(hass):
     from homeassistant.components import frontend, panel_custom
     from homeassistant.components.http import StaticPathConfig
     import os
-    panel_js = os.path.join(os.path.dirname(__file__), "seeds-panel.js")
-    await hass.http.async_register_static_paths([
-        StaticPathConfig("/youtube_playlist_seeds/seeds-panel.js", panel_js, False)])
+    if not hass.data[DOMAIN].get("static_registered"):
+        panel_js = os.path.join(os.path.dirname(__file__), "seeds-panel.js")
+        await hass.http.async_register_static_paths([
+            StaticPathConfig("/youtube_playlist_seeds/seeds-panel.js", panel_js, False)])
+        hass.data[DOMAIN]["static_registered"] = True
     await panel_custom.async_register_panel(
         hass, frontend_url_path="youtube-playlist-seeds",
         webcomponent_name="youtube-playlist-seeds-panel",
