@@ -20,6 +20,9 @@ from homeassistant.helpers import config_entry_oauth2_flow
 import homeassistant.helpers.config_validation as cv
 from .api import YouTubeAPI, generate_tracks, pick_seeds
 from .const import DOMAIN
+from .seeds import SeedsStore
+import json as _json
+from pathlib import Path as _Path
 
 _LOGGER = logging.getLogger(__name__)
 SERVICE_CREATE = "create_playlist"
@@ -44,12 +47,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         mood = call.data.get("mood", "")
         if not seeds:
             seeds_file = call.data.get("seeds_file")
-            if not seeds_file or not mood:
-                raise HomeAssistantError("Provide either seeds, or seeds_file and mood")
-            try:
-                seeds = await hass.async_add_executor_job(pick_seeds, seeds_file, mood)
-            except (OSError, ValueError) as err:
-                raise HomeAssistantError(str(err)) from err
+            if not seeds_file and mood:
+                store = hass.data[DOMAIN].get("store")
+                songs = store.songs(mood) if store else []
+                if len(songs) < 3:
+                    raise HomeAssistantError(
+                        f"Mood {mood!r} has fewer than 3 songs in the seeds database")
+                import random as _random
+                seeds = _random.sample(songs, 3)
+            elif not seeds_file or not mood:
+                raise HomeAssistantError("Provide seeds, seeds_file and mood, or mood (database)")
+            if seeds_file:
+                try:
+                    seeds = await hass.async_add_executor_job(pick_seeds, seeds_file, mood)
+                except (OSError, ValueError) as err:
+                    raise HomeAssistantError(str(err)) from err
         if len(seeds) != 3:
             raise HomeAssistantError("Exactly 3 seed tracks are required")
         similar_count = call.data["songs_after_seeds"]
@@ -86,7 +98,82 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_register(
             DOMAIN, SERVICE_CREATE, handle_create,
             schema=SERVICE_SCHEMA, supports_response=SupportsResponse.ONLY)
+
+    store = hass.data[DOMAIN].get("store")
+    if store is None:
+        store = await SeedsStore(hass).async_load()
+        hass.data[DOMAIN]["store"] = store
+        _register_seed_services(hass, store)
+        await _register_panel(hass)
     return True
+
+def _register_seed_services(hass, store):
+    async def get_seeds(call):
+        return {"moods": store.as_list()}
+    async def create_mood(call):
+        created = await store.create_mood(call.data["mood"])
+        return {"mood": call.data["mood"], "created": created}
+    async def delete_mood(call):
+        deleted = await store.delete_mood(call.data["mood"])
+        return {"mood": call.data["mood"], "deleted": deleted}
+    async def add_song(call):
+        result = await store.add_song(call.data["mood"], call.data["title"], call.data["artist"])
+        return {"result": result, "mood": call.data["mood"],
+                "title": call.data["title"], "artist": call.data["artist"]}
+    async def remove_song(call):
+        removed = await store.remove_song(call.data["mood"], call.data["title"], call.data["artist"])
+        return {"removed": removed}
+    async def import_seeds(call):
+        entries = call.data.get("data")
+        if entries is None:
+            path = call.data.get("file")
+            if not path:
+                raise HomeAssistantError("Provide data or file")
+            try:
+                entries = await hass.async_add_executor_job(
+                    lambda: _json.loads(_Path(path).read_text(encoding="utf-8")))
+            except (OSError, ValueError) as err:
+                raise HomeAssistantError(f"Cannot read seeds file: {err}") from err
+        result = await store.import_data(entries)
+        if result["skipped_count"]:
+            await hass.services.async_call("persistent_notification", "create", {
+                "title": "Seeds import",
+                "message": (f"Added {result['added_count']} songs; skipped "
+                            f"{result['skipped_count']} duplicates: " +
+                            ", ".join(f"{s['title']} — {s['artist']} ({s['mood']})"
+                                      for s in result["skipped"][:20]))})
+        return result
+    mood_schema = vol.Schema({vol.Required("mood"): cv.string})
+    song_schema = vol.Schema({vol.Required("mood"): cv.string,
+                              vol.Required("title"): cv.string,
+                              vol.Required("artist"): cv.string})
+    hass.services.async_register(DOMAIN, "get_seeds", get_seeds,
+        supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "create_mood", create_mood,
+        schema=mood_schema, supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "delete_mood", delete_mood,
+        schema=mood_schema, supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "add_song", add_song,
+        schema=song_schema, supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "remove_song", remove_song,
+        schema=song_schema, supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(DOMAIN, "import_seeds", import_seeds,
+        schema=vol.Schema({vol.Optional("data"): list, vol.Optional("file"): cv.string}),
+        supports_response=SupportsResponse.ONLY)
+
+async def _register_panel(hass):
+    from homeassistant.components import frontend, panel_custom
+    from homeassistant.components.http import StaticPathConfig
+    import os
+    panel_js = os.path.join(os.path.dirname(__file__), "seeds-panel.js")
+    await hass.http.async_register_static_paths([
+        StaticPathConfig("/youtube_playlist_seeds/seeds-panel.js", panel_js, False)])
+    await panel_custom.async_register_panel(
+        hass, frontend_url_path="youtube-playlist-seeds",
+        webcomponent_name="youtube-playlist-seeds-panel",
+        sidebar_title="Playlist Seeds", sidebar_icon="mdi:music-box-multiple",
+        module_url="/youtube_playlist_seeds/seeds-panel.js",
+        embed_iframe=False, require_admin=True)
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)

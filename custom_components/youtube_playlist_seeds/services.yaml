@@ -44,3 +44,42 @@ create_playlist:
       selector:
         select:
           options: [private, unlisted, public]
+get_seeds:
+  name: Get seeds
+  description: Return all moods and songs in the internal seeds database.
+create_mood:
+  name: Create mood
+  fields:
+    mood: {name: Mood, required: true, selector: {text:}}
+delete_mood:
+  name: Delete mood
+  fields:
+    mood: {name: Mood, required: true, selector: {text:}}
+add_song:
+  name: Add song
+  description: Add a song to a mood (created if needed). Duplicates are skipped.
+  fields:
+    mood: {name: Mood, required: true, selector: {text:}}
+    title: {name: Title, required: true, selector: {text:}}
+    artist: {name: Artist, required: true, selector: {text:}}
+remove_song:
+  name: Remove song
+  fields:
+    mood: {name: Mood, required: true, selector: {text:}}
+    title: {name: Title, required: true, selector: {text:}}
+    artist: {name: Artist, required: true, selector: {text:}}
+import_seeds:
+  name: Import seeds
+  description: >-
+    Merge seeds in Seeds.json format. New moods are created, songs added,
+    duplicates skipped and reported in the response and a notification.
+  fields:
+    data:
+      name: Data
+      description: List of {mood, tracks:[{title, artist}]} entries.
+      selector: {object:}
+    file:
+      name: File
+      description: Path to a Seeds.json file on the HA host.
+      example: /config/www/Music_Seeds/Seeds.json
+      selector: {text:}

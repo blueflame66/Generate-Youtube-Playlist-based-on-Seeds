@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-21
+
+- Internal seeds database in HA storage with Playlist Seeds sidebar panel
+  and Lovelace card: create/delete moods, add/remove songs, upload a
+  Seeds.json file to import (duplicates skipped and reported).
+- `create_playlist` with only `mood` now picks seeds from the database.
+
 ## 0.1.0 — 2026-12-21
 
 - First release. OAuth2 config flow via Home Assistant Application

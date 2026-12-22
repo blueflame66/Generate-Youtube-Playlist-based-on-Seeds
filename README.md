@@ -56,18 +56,21 @@ data:
 response_variable: result
 ```
 
-Or pick three random seeds from a mood in a Seeds.json file
-(`[{"mood": "Dinner Time", "tracks": [{"title": "...", "artist": "..."}]}]`):
+Or pick three random seeds from a mood in the internal seeds database
+(just pass `mood`), or from a Seeds.json file with `seeds_file` + `mood`.
 
-```yaml
-action: youtube_playlist_seeds.create_playlist
-data:
-  playlist_name: Laughing Goat
-  songs_after_seeds: 20
-  seeds_file: /config/www/Music_Seeds/Seeds.json
-  mood: "{{ states('input_select.music_mood') }}"
-response_variable: result
-```
+## Seeds database
+
+Moods and seed songs live in Home Assistant storage. Maintain them in the
+**Playlist Seeds** sidebar panel (admin only): create/delete moods, add or
+remove songs, and upload a Seeds.json file to import — new moods are
+created, songs are added, duplicates are skipped and reported on screen
+and in a persistent notification. The same UI is available as a Lovelace
+card (`type: custom:youtube-playlist-seeds-card`) after adding
+`/youtube_playlist_seeds/seeds-panel.js` as a dashboard resource.
+
+Services: `get_seeds`, `create_mood`, `delete_mood`, `add_song`,
+`remove_song`, `import_seeds` (accepts `data` or a `file` path).
 
 Then play it, e.g. through a Sonos Favorite:
 
