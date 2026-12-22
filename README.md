@@ -29,10 +29,14 @@ appears in YouTube Music. No browser cookie, no daily re-auth.
    status Google expires refresh tokens after 7 days. Publishing may require
    a home page and privacy policy URL on a domain you own. The app stays
    unverified; you click through one warning during consent.
-5. **Clients → Create client → Web application**, with authorized redirect URI:
-   `https://my.home-assistant.io/redirect/oauth`
-   (If you don't use my.home-assistant.io, use
-   `https://<your-external-ha-url>/auth/external/callback` instead.)
+5. **Clients → Create client → Web application** (a Desktop client will not
+   work — it has no redirect URI list), with both authorized redirect URIs:
+   - `https://my.home-assistant.io/redirect/oauth`
+   - `https://<your-external-ha-url>/auth/external/callback`
+
+   Home Assistant sends the my.home-assistant.io URI by default. Adding both
+   covers either path. Copy the client ID and secret immediately — Google
+   does not show the secret again after the creation dialog closes.
 6. Enter the client ID and secret in Home Assistant Application credentials.
 
 ## Usage
@@ -87,3 +91,15 @@ A replace takes roughly a minute at 28 tracks (one API call per track).
 ## License
 
 MIT
+
+## Troubleshooting
+
+- **`Error 400: redirect_uri_mismatch`** — Home Assistant is presenting a
+  different OAuth client than the one whose redirect URIs you configured,
+  most often an older Desktop client still stored in Application
+  credentials. Delete that entry and add the Web application client's ID
+  and secret. Visiting `https://my.home-assistant.io/redirect/oauth` bare
+  in a browser always says "invalid parameters"; that is normal — it only
+  works mid-flow with Google's code attached.
+- **Refresh token expires after 7 days** — the OAuth app is still in
+  Testing status. Publish it to Production (step 4 above).

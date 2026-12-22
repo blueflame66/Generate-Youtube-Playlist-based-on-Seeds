@@ -1,6 +1,6 @@
 {
   "application_credentials": {
-    "description": "Create a Google Cloud project, enable the YouTube Data API v3, publish the OAuth app to Production, and create a Web application OAuth client with redirect URI https://my.home-assistant.io/redirect/oauth. Then enter its client ID and secret here. Full steps are in the README."
+    "description": "Create a Google Cloud project, enable the YouTube Data API v3, publish the OAuth app to Production, and create a Web application OAuth client (not Desktop) with redirect URIs https://my.home-assistant.io/redirect/oauth and https://<your-external-ha-url>/auth/external/callback. Then enter its client ID and secret here. Full steps are in the README."
   },
   "config": {
     "abort": {
