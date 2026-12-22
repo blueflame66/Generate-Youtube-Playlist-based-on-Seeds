@@ -150,6 +150,19 @@ def _register_seed_services(hass, store):
         schema=song_schema, supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "remove_song", remove_song,
         schema=song_schema, supports_response=SupportsResponse.ONLY)
+    async def update_mood_entity_selection(call):
+        entity_id = call.data["entity_id"]
+        if not entity_id.startswith("input_select."):
+            raise HomeAssistantError(f"{entity_id} is not an input_select entity")
+        moods = store.moods()
+        await hass.services.async_call("input_select", "set_options",
+                                       {"entity_id": entity_id, "options": moods},
+                                       blocking=True)
+        return {"entity_id": entity_id, "moods": moods, "count": len(moods)}
+    hass.services.async_register(DOMAIN, "update_mood_entity_selection",
+        update_mood_entity_selection,
+        schema=vol.Schema({vol.Required("entity_id"): cv.entity_id}),
+        supports_response=SupportsResponse.ONLY)
     hass.services.async_register(DOMAIN, "import_seeds", import_seeds,
         schema=vol.Schema({vol.Optional("data"): list, vol.Optional("file"): cv.string}),
         supports_response=SupportsResponse.ONLY)

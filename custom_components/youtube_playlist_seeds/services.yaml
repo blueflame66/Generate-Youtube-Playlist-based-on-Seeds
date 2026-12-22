@@ -71,3 +71,14 @@ import_seeds:
       description: Path to a Seeds.json file on the HA host.
       example: /config/www/Music_Seeds/Seeds.json
       selector: {text:}
+update_mood_entity_selection:
+  name: Update Mood Entity Selection
+  description: Update a selection entity based on a query of all the moods found in the music seeds.
+  fields:
+    entity_id:
+      name: Entity
+      required: true
+      description: The input_select entity to update.
+      selector:
+        entity:
+          domain: input_select

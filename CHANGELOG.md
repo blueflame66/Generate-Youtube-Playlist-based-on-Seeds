@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — 2026-12-22
+
+- New service `update_mood_entity_selection`: updates an input_select
+  entity's options to all moods in the seeds database.
+
 ## 0.3.1 — 2026-12-21
 
 - Fix setup failure on reload/restart: register the panel static path
